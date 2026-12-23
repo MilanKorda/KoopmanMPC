@@ -1,4 +1,4 @@
-# A temporary test: runs a prebuilt solver program on Windows and compares two ways of sharing the threads. No sources, no build.
+# A temporary test: runs a prebuilt solver program on Windows and compares two versions. No sources, no build.
 name: Windows test
 on:
   push:
@@ -11,10 +11,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "idle A", busy: 0, rounds: 3, lps: "metric-p-2-31 stp3d physiciansched3-3 supportcase10 nug08-3rd" }
-          - { name: "idle B", busy: 0, rounds: 3, lps: "irish-electricity neos-5052403-cygnet s250r10 rmine15 datt256" }
-          - { name: "busy A", busy: 4, rounds: 2, lps: "metric-p-2-31 stp3d physiciansched3-3" }
-          - { name: "busy B", busy: 4, rounds: 2, lps: "irish-electricity supportcase10 s250r10 neos-5052403-cygnet" }
+          - { name: "idle A", busy: 0, rounds: 2, lps: "metric-p-2-31 stp3d physiciansched3-3 supportcase10 nug08-3rd" }
+          - { name: "idle B", busy: 0, rounds: 2, lps: "irish-electricity neos-5052403-cygnet s250r10 rmine15 datt256" }
+          - { name: "two busy", busy: 2, rounds: 2, lps: "irish-electricity supportcase10 s250r10 neos-5052403-cygnet stp3d datt256" }
+          - { name: "four busy A", busy: 4, rounds: 2, lps: "physiciansched3-3 stp3d supportcase10 datt256" }
+          - { name: "four busy B", busy: 4, rounds: 2, lps: "irish-electricity s250r10 neos-5052403-cygnet" }
     name: ${{ matrix.name }}
     runs-on: windows-2025
     timeout-minutes: 90
@@ -24,9 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unpack
-        run: cat test.tar.part* | tar -xf - && gzip -d lp/*.gz && ls lp && echo "cores $NUMBER_OF_PROCESSORS"
+        run: cat test.tar.part* | tar -xf - && gzip -d lp/*.gz && cp libopenblas.dll new/ && mv libopenblas.dll old/ && ls lp && echo "cores $NUMBER_OF_PROCESSORS"
       - name: Timings
-        run: ./race_time.sh out.txt ${{ matrix.busy }} ${{ matrix.rounds }} ${{ matrix.lps }}
+        run: ./race_time3.sh out.txt ${{ matrix.busy }} ${{ matrix.rounds }} ${{ matrix.lps }}
       - name: Results
         if: always()
         run: |
