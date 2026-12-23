@@ -1,0 +1,38 @@
+# A temporary test: runs a prebuilt solver program on Windows many times and looks for solves that do not end. No sources, no build.
+name: Windows test
+on:
+  push:
+    branches: [windows-test]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack, one solve
+        run: |
+          tar -xzf test.tar.gz; echo "cores $NUMBER_OF_PROCESSORS"; command -v timeout awk
+          timeout 60 ./brisk.exe lp/cre-d.mps
+          for c in maros-r7 stocfor3 qap12 cre-d; do echo "$c lines $(BRISK_SXRACEDBG=1 timeout 60 ./brisk.exe lp/$c.mps 2>&1 | grep -c 'second')"; done | tee jobs.txt
+      - name: Repeated solves, then timings
+        run: ./race_test.sh out.txt 40 5
+      - name: Results
+        if: always()
+        run: |
+          cat out.txt; { cat jobs.txt; grep -v "^time" out.txt; } > sum.txt
+          echo "::notice title=results::$(sed -z 's/\r//g; s/%/%25/g; s/\n/%0A/g' sum.txt)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.os }}
+          path: out.txt
+          retention-days: 5
